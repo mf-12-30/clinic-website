@@ -40,7 +40,7 @@ p {
 /* ===== الهيدر والقائمة ===== */
 .site-header {
   background: #ffffff;
-  border-bottom: 3px solid #2bb6c9;
+  border-bottom: 3px solid #0e7490;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -66,7 +66,7 @@ p {
 }
 
 .menu-btn {
-  background: #2bb6c9;
+  background: #0e7490;
   color: #ffffff;
   border: none;
   border-radius: 6px;
@@ -98,7 +98,7 @@ p {
 
 .main-nav a:hover,
 .main-nav a.active {
-  background: #2bb6c9;
+  background: #0e7490;
   color: #ffffff;
 }
 
@@ -127,7 +127,7 @@ p {
 
 .btn {
   display: inline-block;
-  background: #f5a623;
+  background: #b45309;
   color: #ffffff;
   border: none;
   border-radius: 24px;
@@ -138,7 +138,7 @@ p {
 }
 
 .btn:hover {
-  background: #d98c0f;
+  background: #9a4a00;
 }
 
 .services {
@@ -154,14 +154,14 @@ p {
 .card {
   background: #ffffff;
   border-radius: 12px;
-  border-top: 4px solid #2bb6c9;
+  border-top: 4px solid #0e7490;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* ===== عنوان الصفحات الداخلية ===== */
 .page-title {
-  background: #2bb6c9;
+  background: #0e7490;
   padding: 24px 0;
   text-align: center;
 }
