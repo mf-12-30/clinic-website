@@ -88,7 +88,7 @@ if (clinicClosed) {
 // ===== حجز رقم =====
 
 // رابط خدمة الحجز (Google Apps Script) - الصقه بين علامتي الاقتباس بعد نشر الخدمة
-var API_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+var API_URL ="https://script.google.com/macros/s/AKfycbx1tW6omQp1qpJlmZPe-S1f_0xbK_2GbC6Gc1Fo0qpckowxbaVfQSzCip4HYrKaJozEMw/exec";
 
 // نجلب نموذج الحجز (يوجد فقط في صفحة حجز رقم)
 var bookingForm = document.getElementById("booking-form");
