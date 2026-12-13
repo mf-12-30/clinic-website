@@ -87,11 +87,58 @@ if (clinicClosed) {
 
 // ===== حجز رقم =====
 
+// رابط خدمة الحجز (Google Apps Script) - الصقه بين علامتي الاقتباس بعد نشر الخدمة
+var API_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+
 // نجلب نموذج الحجز (يوجد فقط في صفحة حجز رقم)
 var bookingForm = document.getElementById("booking-form");
 
+// دالة ترسل طلباً للخدمة بطريقة POST وترجع الرد
+function callApi(data) {
+  // نرسل البيانات كنص JSON ثم نحول الرد إلى كائن
+  return fetch(API_URL, { method: "POST", body: JSON.stringify(data) }).then(function (res) { return res.json(); });
+}
+
 // نتأكد أن النموذج موجود قبل المتابعة
 if (bookingForm) {
+  // نجلب زر الحجز
+  var bBtn = document.getElementById("b-submit");
+  // نجلب الفقرة التي نعرض فيها رسائل الخطأ
+  var bMsg = document.getElementById("booking-msg");
+  // نجلب الفقرة التي تعرض عدد الأرقام المتبقية
+  var qStatus = document.getElementById("queue-status");
+
+  // دالة تعرض أن العدد اكتمل وتوقف الحجز
+  function showFull() {
+    // نكتب رسالة اكتمال العدد
+    qStatus.textContent = "اكتمل عدد الحجوزات لهذا اليوم. لا يمكن الحجز لليوم التالي مسبقاً، يرجى فتح الصفحة غداً للحجز.";
+    // نلوّن الرسالة كخطأ
+    qStatus.className = "queue-status full";
+    // نعطل زر الحجز
+    bBtn.disabled = true;
+  }
+
+  // دالة تسأل الخدمة كم رقم باقي اليوم
+  function refreshStatus() {
+    // نرسل طلب قراءة (GET) لحالة اليوم
+    fetch(API_URL).then(function (res) { return res.json(); }).then(function (st) {
+      // إذا اكتمل العدد نوقف الحجز
+      if (st.full) { showFull(); return; }
+      // نكتب عدد الأرقام المتبقية
+      qStatus.textContent = "الأرقام المتبقية اليوم: " + st.remaining + " من " + st.limit;
+      // نرجع الشكل الطبيعي للرسالة
+      qStatus.className = "queue-status";
+      // نفعّل زر الحجز
+      bBtn.disabled = false;
+    }).catch(function () {
+      // إذا فشل الاتصال نعرض تنبيهاً
+      qStatus.textContent = "تعذر الاتصال بنظام الحجز حالياً.";
+    });
+  }
+
+  // نحدّث الحالة عند فتح الصفحة
+  refreshStatus();
+
   // نضيف حدث الإرسال للنموذج
   bookingForm.addEventListener("submit", function (event) {
     // نمنع الإرسال الافتراضي حتى لا تتحدث الصفحة
@@ -103,8 +150,6 @@ if (bookingForm) {
     var bPhone = document.getElementById("b-phone").value.trim();
     // نقرأ نوع الزيارة المختار (كشف جديد أو مراجعة دورية)
     var bType = document.getElementById("b-type").value;
-    // نجلب الفقرة التي نعرض فيها رسائل الخطأ
-    var bMsg = document.getElementById("booking-msg");
     // نجلب صندوق النتيجة الذي يعرض رقم الحجز
     var result = document.getElementById("booking-result");
 
@@ -141,26 +186,49 @@ if (bookingForm) {
       return;
     }
 
-    // نحصل على تاريخ اليوم كنص حتى يبدأ الترقيم من جديد كل يوم
-    var today = new Date().toLocaleDateString("en-GB");
-    // نصنع اسماً خاصاً لحفظ عدّاد اليوم في المتصفح
-    var key = "queue-" + today;
-    // نقرأ آخر رقم محجوز اليوم (وإذا ما في نبدأ من صفر)
-    var last = Number(localStorage.getItem(key)) || 0;
-    // رقم الحجز الجديد هو آخر رقم زائد واحد
-    var next = last + 1;
-    // نحفظ الرقم الجديد حتى يأخذ الشخص التالي الرقم الذي بعده
-    localStorage.setItem(key, next);
+    // نعطل الزر حتى لا يضغطه الشخص مرتين
+    bBtn.disabled = true;
+    // نخبر الشخص أن الحجز جارٍ
+    bMsg.textContent = "جارٍ الحجز...";
+    // نجعل شكل الرسالة عادياً
+    bMsg.className = "form-msg";
 
-    // نعرض رقم الحجز داخل صندوق النتيجة
-    document.getElementById("ticket-number").textContent = next;
-    // نكتب نوع الزيارة تحت الرقم (مراجعة دورية أو كشف جديد)
-    document.getElementById("ticket-type").textContent = (bType === "followup") ? "نوع الزيارة: مراجعة دورية" : "نوع الزيارة: كشف جديد";
-    // نمسح أي رسالة خطأ سابقة
-    bMsg.textContent = "";
-    // نظهر صندوق النتيجة (فيه التنويه الهام)
-    result.hidden = false;
-    // نفرّغ حقول النموذج
-    bookingForm.reset();
+    // نرسل بيانات الحجز للخدمة التي تعطي الرقم وتحفظه عند السكرتارية
+    callApi({ action: "book", name: bName, phone: bPhone, type: bType }).then(function (res) {
+      // إذا نجح الحجز
+      if (res.ok) {
+        // نعرض رقم الحجز داخل صندوق النتيجة
+        document.getElementById("ticket-number").textContent = res.number;
+        // نكتب نوع الزيارة والتاريخ تحت الرقم
+        document.getElementById("ticket-type").textContent = "نوع الزيارة: " + res.type + " - التاريخ: " + res.date;
+        // نمسح أي رسالة سابقة
+        bMsg.textContent = "";
+        // نظهر صندوق النتيجة (فيه التنويه الهام)
+        result.hidden = false;
+        // نفرّغ حقول النموذج
+        bookingForm.reset();
+      } else if (res.full) {
+        // إذا اكتمل العدد نمسح رسالة الانتظار ونوقف الحجز
+        bMsg.textContent = "";
+        // نعرض رسالة اكتمال العدد
+        showFull();
+        // نوقف الدالة هنا
+        return;
+      } else {
+        // أي خطأ آخر نعرض رسالة عامة
+        bMsg.textContent = "تعذر إتمام الحجز، يرجى المحاولة مرة أخرى.";
+        // نجعل شكلها خطأ
+        bMsg.className = "form-msg error";
+      }
+      // نحدّث عدد الأرقام المتبقية (وهذا يفعّل الزر من جديد إن بقي رقم)
+      refreshStatus();
+    }).catch(function () {
+      // إذا انقطع الاتصال نعرض رسالة خطأ
+      bMsg.textContent = "تعذر الاتصال بنظام الحجز، تحقق من الإنترنت وحاول مرة أخرى.";
+      // نجعل شكلها خطأ
+      bMsg.className = "form-msg error";
+      // نعيد تفعيل الزر
+      bBtn.disabled = false;
+    });
   });
 }
