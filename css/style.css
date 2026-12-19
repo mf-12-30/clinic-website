@@ -375,5 +375,18 @@ th {
 
   .cards {
     grid-template-columns: repeat(4, 1fr);
+  
   }
+  
+}
+.book-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+  background: #1e3a5f;
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 30px;
+  text-decoration: none;
 }
